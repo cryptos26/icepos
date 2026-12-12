@@ -9,14 +9,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-body: hsl(220, 25%, 97%);
+            --bg-body: hsl(45, 45%, 97%);
             --bg-card: hsl(0, 0%, 100%);
-            --text-main: hsl(220, 30%, 15%);
-            --text-muted: hsl(220, 15%, 45%);
-            --border-color: hsl(220, 20%, 90%);
-            --primary: hsl(217, 91%, 60%);
-            --primary-hover: hsl(217, 91%, 50%);
-            --success: hsl(142, 71%, 45%);
+            --text-main: hsl(25, 35%, 13%);
+            --text-muted: hsl(30, 15%, 42%);
+            --border-color: hsl(42, 30%, 88%);
+            --brand-red: hsl(354, 79%, 46%);
+            --brand-yellow: hsl(46, 100%, 50%);
+            --primary: hsl(354, 79%, 46%);
+            --primary-hover: hsl(354, 79%, 38%);
+            --success: hsl(142, 71%, 42%);
             --success-bg: hsl(142, 70%, 95%);
             --success-text: hsl(142, 75%, 25%);
             --warning: hsl(38, 92%, 50%);
@@ -25,7 +27,7 @@
             --danger: hsl(350, 89%, 60%);
             --danger-bg: hsl(350, 90%, 96%);
             --danger-text: hsl(350, 80%, 30%);
-            --accent: hsl(262, 80%, 50%);
+            --accent: hsl(38, 96%, 42%);
             --shadow-sm: 0 2px 4px rgba(0,0,0,0.02);
             --shadow-md: 0 4px 12px rgba(0,0,0,0.05);
             --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.08);
@@ -34,19 +36,22 @@
             --radius-md: 10px;
         }
         [data-theme="dark"] {
-            --bg-body: hsl(222, 47%, 11%);
-            --bg-card: hsl(222, 40%, 15%);
-            --text-main: hsl(210, 40%, 98%);
-            --text-muted: hsl(215, 20%, 65%);
-            --border-color: hsl(222, 30%, 22%);
-            --primary: hsl(217, 91%, 65%);
-            --primary-hover: hsl(217, 91%, 55%);
+            --bg-body: hsl(18, 22%, 10%);
+            --bg-card: hsl(18, 16%, 14%);
+            --text-main: hsl(40, 35%, 96%);
+            --text-muted: hsl(35, 14%, 66%);
+            --border-color: hsl(18, 14%, 24%);
+            --brand-red: hsl(354, 80%, 58%);
+            --brand-yellow: hsl(46, 100%, 55%);
+            --primary: hsl(354, 80%, 58%);
+            --primary-hover: hsl(354, 80%, 50%);
             --success-bg: hsl(142, 60%, 15%);
             --success-text: hsl(142, 70%, 75%);
             --warning-bg: hsl(38, 60%, 15%);
             --warning-text: hsl(38, 70%, 75%);
             --danger-bg: hsl(350, 60%, 15%);
             --danger-text: hsl(350, 70%, 75%);
+            --accent: hsl(43, 95%, 60%);
             --shadow-sm: 0 2px 4px rgba(0,0,0,0.2);
             --shadow-md: 0 4px 12px rgba(0,0,0,0.3);
             --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.4);
@@ -410,8 +415,8 @@
             font-weight: 700;
             color: var(--accent);
             padding: 8px 12px;
-            background: hsla(262,80%,50%,0.08);
-            border: 1px solid hsla(262,80%,50%,0.2);
+            background: hsla(38,96%,42%,0.10);
+            border: 1px solid hsla(38,96%,42%,0.28);
             border-radius: var(--radius-md);
             margin-bottom: 12px;
             display: none;
@@ -480,10 +485,10 @@
             transition: var(--transition);
         }
         .btn-row:hover { background: var(--border-color); }
-        .btn-row.edit:hover { background: hsla(217,91%,60%,0.1); color: var(--primary); border-color: var(--primary); }
+        .btn-row.edit:hover { background: hsla(354,79%,46%,0.1); color: var(--primary); border-color: var(--primary); }
         .btn-row.del:hover { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-text); }
         .btn-row.anular:hover { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-text); }
-        .btn-row.cambiar:hover { background: hsla(217,91%,60%,0.1); color: var(--primary); border-color: var(--primary); }
+        .btn-row.cambiar:hover { background: hsla(354,79%,46%,0.1); color: var(--primary); border-color: var(--primary); }
         /* TOASTS */
         .toast-container {
             position: fixed; bottom: 82px; right: 14px; left: 14px;
@@ -523,7 +528,7 @@
             padding: 6px 10px 10px;
             justify-content: space-around;
         }
-        [data-theme="dark"] .mobile-nav { background: hsla(222,40%,15%,0.88); }
+        [data-theme="dark"] .mobile-nav { background: hsla(18,16%,14%,0.88); }
         .mobile-nav-item {
             background: none; border: none;
             display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -612,13 +617,56 @@
         .pin-input { letter-spacing: 10px; font-size: 22px; text-align: center; font-weight: 800; }
         .emp-name { font-weight: 700; }
         @media (max-width: 640px) { .cloud-chip .cloud-chip-text { display: none; } }
+        /* ===== PULIDO VISUAL / SCROLLBARS MODERNOS ===== */
+        ::selection { background: hsla(46,100%,50%,0.5); }
+        button:focus-visible, [role="button"]:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-color) transparent;
+        }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 999px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); background-clip: content-box; }
+        ::-webkit-scrollbar-corner { background: transparent; }
+        /* ===== COMPACTAR ESPACIOS ===== */
+        header { padding: 12px 16px; margin-bottom: 12px; }
+        .card { padding: 14px; margin-bottom: 12px; }
+        .card-title { margin-bottom: 12px; padding-bottom: 8px; }
+        .balance-card { padding: 12px; }
+        .form-group { margin-bottom: 10px; }
+        select, input[type="text"], input[type="number"] { padding: 9px 13px; min-height: 42px; }
+        /* Panel "Datos del negocio": 2 columnas en pantallas anchas para no desperdiciar alto */
+        @media (min-width: 820px) {
+            #form-negocio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #form-negocio .form-group { margin-bottom: 0; }
+            #form-negocio > .form-group:nth-child(1),
+            #form-negocio > .checkbox-row,
+            #form-negocio > .btn-form { grid-column: 1 / -1; }
+        }
+        /* ===== IDENTIDAD LA NEVERÍA (amarillo + rojo) ===== */
+        body::before {
+            content: "";
+            position: fixed; top: 0; left: 0; right: 0; height: 5px;
+            background: linear-gradient(90deg, var(--brand-red), var(--brand-yellow) 50%, var(--brand-red));
+            z-index: 900;
+        }
+        header { background: linear-gradient(135deg, hsla(46,100%,50%,0.22), var(--bg-card) 62%); }
+        [data-theme="dark"] header { background: linear-gradient(135deg, hsla(46,100%,50%,0.12), var(--bg-card) 62%); }
     </style>
     <!-- Firebase SDK (compat) para sincronización tablet + PC -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- OCR (Tesseract) y PDF.js se cargan solo al escanear una factura, para no frenar la carga inicial -->
 </head>
 <body>
 <div class="container">
@@ -717,8 +765,9 @@
             <div class="card" id="section-inventario">
                 <div class="card-title">
                     <span class="card-title-text">📦 Inventario en Tiempo Real</span>
+                    <button class="btn-mini" id="btn-toggle-inventario" type="button">Ocultar</button>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" id="inventario-body">
                     <table>
                         <thead>
                             <tr>
@@ -1891,8 +1940,8 @@ function actualizarPreviewGanancia() {
             gananciaPreview.style.color = 'var(--danger-text)';
             gananciaPreview.textContent = `Pérdida por unidad: -$${Math.abs(g).toFixed(2)} ⚠️ Precio de venta menor al de compra`;
         } else {
-            gananciaPreview.style.borderColor = 'hsla(262,80%,50%,0.2)';
-            gananciaPreview.style.background = 'hsla(262,80%,50%,0.08)';
+            gananciaPreview.style.borderColor = 'hsla(38,96%,42%,0.28)';
+            gananciaPreview.style.background = 'hsla(38,96%,42%,0.10)';
             gananciaPreview.style.color = 'var(--accent)';
             gananciaPreview.textContent = `Ganancia por unidad: +$${g.toFixed(2)}`;
         }
@@ -2006,6 +2055,18 @@ btnHideNegocio.addEventListener('click', () => {
     setNegocioPanelVisibility(false);
     saveData();
     renderAll();
+});
+// ===================== INVENTARIO: MOSTRAR / OCULTAR =====================
+const btnToggleInventario = document.getElementById('btn-toggle-inventario');
+function setInventarioVisible(visible) {
+    const body = document.getElementById('inventario-body');
+    if (body) body.classList.toggle('hidden-section', !visible);
+    if (btnToggleInventario) btnToggleInventario.textContent = visible ? 'Ocultar' : 'Mostrar';
+    try { localStorage.setItem('icepos_inv_visible', visible ? '1' : '0'); } catch (e) {}
+}
+btnToggleInventario?.addEventListener('click', () => {
+    const body = document.getElementById('inventario-body');
+    setInventarioVisible(body ? body.classList.contains('hidden-section') : true);
 });
 // ===================== COSTOS OPERATIVOS =====================
 function totalCostosOperativos() {
@@ -2247,15 +2308,41 @@ function parsearFactura(text) {
     });
     return out;
 }
+// ===== CARGA DIFERIDA DE LIBRERÍAS PESADAS (OCR / PDF) =====
+const _loadedLibs = {};
+function loadScriptOnce(key, url) {
+    if (key in _loadedLibs) return _loadedLibs[key];
+    _loadedLibs[key] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = url; s.async = true;
+        s.onload = () => resolve(true);
+        s.onerror = () => { _loadedLibs[key] = null; reject(new Error('No se pudo cargar ' + url)); };
+        document.head.appendChild(s);
+    });
+    return _loadedLibs[key];
+}
+const TESSERACT_URL  = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+const PDFJS_URL      = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFJS_WORKER   = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function ensureTesseract() { return loadScriptOnce('tesseract', TESSERACT_URL); }
+function ensurePdfJs() {
+    return loadScriptOnce('pdfjs', PDFJS_URL).then(() => {
+        if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        return true;
+    });
+}
 async function escanearFactura(file) {
     if (!file) return;
     const st = document.getElementById('compra-status');
     const say = m => { if (st) st.textContent = m; };
     try {
+        say('Cargando lector OCR…');
+        await ensureTesseract();
         if (typeof Tesseract === 'undefined') { toast('No se cargó el lector OCR (revisa tu conexión).', 'danger'); return; }
         say('Preparando imagen…');
         let fuente = file;
         if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+            await ensurePdfJs();
             if (typeof pdfjsLib === 'undefined') { toast('No se cargó el lector de PDF.', 'danger'); return; }
             const buf = await file.arrayBuffer();
             const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
@@ -2298,7 +2385,6 @@ document.getElementById('btn-compra-clear').addEventListener('click', () => {
     const st = document.getElementById('compra-status'); if (st) st.textContent = '';
 });
 document.getElementById('btn-compra-save').addEventListener('click', guardarCompra);
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 renderCompraLineas();
 function comprasDelPeriodo(periodo) {
     const hoy = new Date().toISOString().slice(0, 10);
@@ -4016,6 +4102,7 @@ window.disconnectCloud = disconnectCloud;
 window.addEventListener('DOMContentLoaded', () => {
     loadData();
     renderAll();
+    setInventarioVisible(localStorage.getItem('icepos_inv_visible') !== '0');
     if (window.innerWidth < 1024) switchTab('ventas');
     initCloudOnBoot();
 });
