@@ -1842,10 +1842,16 @@ function toast(msg, type = 'success') {
     const el = document.createElement('div');
     el.className = `toast ${type}`;
     const icons = { success: '✅', danger: '❌', warning: '⚠️' };
-    el.innerHTML = `<span>${icons[type]||'•'} &nbsp;${msg}</span><button class="toast-close">&times;</button>`;
+    const span = document.createElement('span');
+    span.textContent = `${icons[type]||'•'} \u00a0${msg}`;
+    const btn = document.createElement('button');
+    btn.className = 'toast-close';
+    btn.innerHTML = '&times;';
+    el.appendChild(span);
+    el.appendChild(btn);
     document.getElementById('toast-container').appendChild(el);
     const t = setTimeout(() => { el.style.animation = 'toastOut 0.2s ease forwards'; el.addEventListener('animationend', () => el.remove()); }, 3500);
-    el.querySelector('.toast-close').addEventListener('click', () => { clearTimeout(t); el.remove(); });
+    btn.addEventListener('click', () => { clearTimeout(t); el.remove(); });
 }
 // ===================== CALCULOS =====================
 function buscarCubetaDeBola(bolaKey) {
@@ -2181,12 +2187,12 @@ document.getElementById('btn-checkout').addEventListener('click', () => {
                     inventario[cubeta].stock = Math.max(0, (inventario[cubeta].stock || 0) - cantidad);
                     stockDeltas[cubeta] = (stockDeltas[cubeta] || 0) - cantidad;
                 } else {
-                    inventario[ingKey].stock -= cantidad;
+                    inventario[ingKey].stock = Math.max(0, (inventario[ingKey].stock || 0) - cantidad);
                     stockDeltas[ingKey] = (stockDeltas[ingKey] || 0) - cantidad;
                 }
             }
         } else {
-            inventario[k].stock -= carrito[k];
+            inventario[k].stock = Math.max(0, (inventario[k].stock || 0) - carrito[k]);
             stockDeltas[k] = (stockDeltas[k] || 0) - carrito[k];
         }
     }
@@ -2617,7 +2623,7 @@ function guardarCompra() {
         total: +total.toFixed(2),
         unidades: unidadesTotal,
         items,
-        empleado: (session && session.empleado) ? session.empleado : 'Dueño'
+        empleado: (session && session.employeeName) ? session.employeeName : (session.mode === 'dueno' ? 'Dueño' : 'Sin identificar')
     });
     if (compras.length > 500) compras.length = 500;
     compraLineas = [];
@@ -3376,21 +3382,22 @@ function renderCart() {
     keys.forEach(key => {
         const it = inventario[key];
         const qty = carrito[key];
-        const sub = qty * it.precio;
+        const precio = Number(it.precio || 0);
+        const sub = qty * precio;
         const subG = qty * gananciaItem(key);
         const div = document.createElement('div');
         div.className = 'cart-item';
         div.innerHTML = `
             <div class="cart-item-info">
                 <span class="cart-item-name">${it.nombre}</span>
-                <span class="cart-item-sub">${qty} x $${it.precio.toFixed(2)} = $${sub.toFixed(2)}</span>
+                <span class="cart-item-sub">${qty} x $${precio.toFixed(2)} = $${sub.toFixed(2)}</span>
                 <span class="cart-item-ganancia-sub">Ganancia: +$${subG.toFixed(2)}</span>
             </div>
             <div class="cart-qty-ctrl">
-                <button class="btn-qty" onclick="modificarCarrito('${key}', -1)">-</button>
+                <button class="btn-qty" data-cart-act="dec" data-cart-key="${key}">-</button>
                 <span class="cart-qty-val">${qty}</span>
-                <button class="btn-qty" onclick="modificarCarrito('${key}', 1)">+</button>
-                <button class="btn-qty" onclick="removerCarrito('${key}')" style="background:var(--danger-bg);border-color:var(--danger-text);color:var(--danger-text);margin-left:4px;">🗑️</button>
+                <button class="btn-qty" data-cart-act="inc" data-cart-key="${key}">+</button>
+                <button class="btn-qty" data-cart-act="del" data-cart-key="${key}" style="background:var(--danger-bg);border-color:var(--danger-text);color:var(--danger-text);margin-left:4px;">🗑️</button>
             </div>
         `;
         cartList.appendChild(div);
@@ -3409,14 +3416,26 @@ function renderCart() {
                 <span class="cart-item-ganancia-sub">Ganancia: +$${subG.toFixed(2)}</span>
             </div>
             <div class="cart-qty-ctrl">
-                <button class="btn-qty" onclick="modificarCybCarrito('${key}', -1)">-</button>
+                <button class="btn-qty" data-cart-act="cyb-dec" data-cart-key="${key}">-</button>
                 <span class="cart-qty-val">${qty}</span>
-                <button class="btn-qty" onclick="modificarCybCarrito('${key}', 1)">+</button>
-                <button class="btn-qty" onclick="removerCybCarrito('${key}')" style="background:var(--danger-bg);border-color:var(--danger-text);color:var(--danger-text);margin-left:4px;">🗑️</button>
+                <button class="btn-qty" data-cart-act="cyb-inc" data-cart-key="${key}">+</button>
+                <button class="btn-qty" data-cart-act="cyb-del" data-cart-key="${key}" style="background:var(--danger-bg);border-color:var(--danger-text);color:var(--danger-text);margin-left:4px;">🗑️</button>
             </div>
         `;
         cartList.appendChild(div);
     });
+    cartList.onclick = (e) => {
+        const btn = e.target.closest('button[data-cart-act]');
+        if (!btn) return;
+        const key = btn.getAttribute('data-cart-key');
+        const act = btn.getAttribute('data-cart-act');
+        if (act === 'inc') modificarCarrito(key, 1);
+        else if (act === 'dec') modificarCarrito(key, -1);
+        else if (act === 'del') removerCarrito(key);
+        else if (act === 'cyb-inc') modificarCybCarrito(key, 1);
+        else if (act === 'cyb-dec') modificarCybCarrito(key, -1);
+        else if (act === 'cyb-del') removerCybCarrito(key);
+    };
     document.getElementById('cart-total').textContent    = `$${total.toFixed(2)}`;
     document.getElementById('cart-costo').textContent    = `$${costo.toFixed(2)}`;
     document.getElementById('cart-ganancia').textContent = `$${ganancia.toFixed(2)}`;
@@ -3442,19 +3461,27 @@ function renderInventario() {
             <td><strong>${it.nombre}</strong>${factorInfo}</td>
             <td style="font-size:12px;color:var(--text-muted);">${it.categoria || '-'}</td>
             <td>$${(it.compra || 0).toFixed(2)}</td>
-            <td>$${it.precio.toFixed(2)}</td>
+            <td>$${Number(it.precio || 0).toFixed(2)}</td>
             <td style="color:var(--accent);font-weight:700;">$${g.toFixed(2)}</td>
             <td><strong>${textoStock}</strong></td>
             <td><span class="badge ${badge}">${label}</span></td>
             <td>
                 <div class="row-actions">
-                    <button class="btn-row edit" onclick="editProduct('${key}')">✏️</button>
-                    <button class="btn-row del" onclick="deleteProduct('${key}')">🗑️</button>
+                    <button class="btn-row edit" data-prod-act="edit" data-prod-key="${key}">✏️</button>
+                    <button class="btn-row del" data-prod-act="del" data-prod-key="${key}">🗑️</button>
                 </div>
             </td>
         `;
         tbody.appendChild(tr);
     }
+    tbody.onclick = (e) => {
+        const btn = e.target.closest('button[data-prod-act]');
+        if (!btn) return;
+        const key = btn.getAttribute('data-prod-key');
+        const act = btn.getAttribute('data-prod-act');
+        if (act === 'edit') editProduct(key);
+        else if (act === 'del') deleteProduct(key);
+    };
     if (count === 0) tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Sin productos en catálogo</td></tr>`;
 }
 function renderHistorial() {
