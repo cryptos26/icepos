@@ -1383,6 +1383,22 @@
         </div>
     </div>
 </div>
+<div class="modal-overlay" id="ticket-modal">
+    <div class="modal-card" style="max-width:420px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <h2 style="margin:0;">🧾 Ticket de venta</h2>
+            <button type="button" class="btn-mini" onclick="closeTicketModal()" style="background:var(--bg-body);color:var(--text-main);">Cerrar</button>
+        </div>
+        <p class="modal-sub">Compártelo con el cliente por WhatsApp o guárdalo como imagen.</p>
+        <div id="ticket-preview" style="display:flex; justify-content:center; margin:6px 0 14px;">
+            <img id="ticket-img" alt="Ticket de venta" style="max-width:100%; border-radius:12px; border:1px solid var(--border-color); box-shadow:var(--shadow-sm);">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-form btn-primary-form" id="btn-ticket-share" style="flex:1; margin:0;">📤 Compartir por WhatsApp</button>
+            <button type="button" class="btn-mini" id="btn-ticket-download" style="background:var(--bg-body); color:var(--text-main);">⬇️ Descargar imagen</button>
+        </div>
+    </div>
+</div>
 <div class="toast-container" id="toast-container"></div>
 <footer style="text-align:center; font-size:12px; color:var(--text-muted); padding:18px 12px 8px;">
     Desarrollado por Lic. Milton Requeno &middot; Derechos reservados
@@ -2156,9 +2172,20 @@ document.getElementById('btn-checkout').addEventListener('click', () => {
         cybHistEntry = { hora, fecha, tipo: 'venta', desc: `Cobrado: ${citems}`, monto: cRes.total, costo: cRes.costo, ganancia: cRes.ganancia, saleId, empleado: empleadoTurno, cybCarrito: { ...cybCarrito } };
         cybHistorial.unshift(cybHistEntry);
     }
+    // Datos para el ticket en imagen (se arman antes de vaciar el carrito).
+    const ticketData = {
+        saleId, hora, fecha, empleado: empleadoTurno,
+        negocioNombre: negocioConfig.nombre || 'IceControl POS',
+        negocioDireccion: negocioConfig.direccion || '',
+        negocioTelefono: negocioConfig.telefono || '',
+        neveria: Object.keys(carrito).map(k => ({ nombre: inventario[k]?.nombre || k, qty: carrito[k], precio: inventario[k]?.precio || 0 })),
+        cybernet: Object.keys(cybCarrito).map(k => ({ nombre: cybCatalogo[k]?.nombre || k, qty: cybCarrito[k], precio: cybCatalogo[k]?.precio || 0 })),
+        totalNeveria: nRes.total, totalCybernet: cRes.total, total
+    };
     carrito = {};
     cybCarrito = {};
     saveData(); renderAll();
+    mostrarTicketVenta(ticketData);   // muestra el ticket en imagen para compartir por WhatsApp
     // Venta atómica en la nube: se divide el ticket por negocio (mismo saleId)
     if (typeof cloudCommitSale === 'function') {
         if (histEntry) {
@@ -4100,6 +4127,291 @@ async function generarReporteMensualPDF() {
 document.getElementById('btn-copy-report').addEventListener('click', generarReportePDFDiario);
 document.getElementById('btn-copy-report-monthly').addEventListener('click', generarReporteMensualPDF);
 document.getElementById('btn-copy-report-monthly-header').addEventListener('click', generarReporteMensualPDF);
+// ===================== TICKET DE VENTA EN IMAGEN (para WhatsApp) =====================
+// Genera el ticket como PNG dibujándolo en un <canvas> (sin capturas del DOM) y lo
+// ofrece para compartir por WhatsApp (Web Share API) o descargar. Se muestra al cobrar.
+const TICKET_FONT = '"Segoe UI", system-ui, -apple-system, Arial, sans-serif';
+let ticketBlobActual = null;
+let ticketBlobUrl = null;
+let ticketArchivoNombre = 'ticket.png';
+// Carga diferida de la librería de QR (solo si hay que dibujar un QR).
+let qrLibPromise = null;
+function ensureQrLib() {
+    if (typeof window.qrcode === 'function') return Promise.resolve();
+    if (qrLibPromise) return qrLibPromise;
+    qrLibPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+        s.onload = () => resolve();
+        s.onerror = () => { qrLibPromise = null; reject(new Error('No se pudo cargar el generador de QR')); };
+        document.head.appendChild(s);
+    });
+    return qrLibPromise;
+}
+function rutaRectRedondo(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+}
+function recortarTexto(ctx, texto, maxW) {
+    texto = String(texto);
+    if (ctx.measureText(texto).width <= maxW) return texto;
+    let t = texto;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+}
+function lineaPunteada(ctx, x1, x2, y) {
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x1, y + 0.5); ctx.lineTo(x2, y + 0.5); ctx.stroke();
+    ctx.restore();
+}
+function lineaDoble(ctx, x1, x2, y) {
+    ctx.save();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x1, y + 4); ctx.lineTo(x2, y + 4); ctx.stroke();
+    ctx.restore();
+}
+function filaMetaTicket(ctx, xIzq, xDer, y, etiqueta, valor) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '13px ' + TICKET_FONT;
+    ctx.fillText(etiqueta, xIzq, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px ' + TICKET_FONT;
+    ctx.fillText(String(valor), xDer, y);
+    ctx.textAlign = 'left';
+}
+function dibujarSeccionTicket(ctx, L, y, titulo, items) {
+    if (!items || !items.length) return y;
+    const xIzq = L.innerX, xDer = L.innerX + L.innerW;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1d4ed8';
+    ctx.font = 'bold 12.5px ' + TICKET_FONT;
+    ctx.fillText(titulo, xIzq, y); y += 8;
+    ctx.strokeStyle = '#dbeafe'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xIzq, y + 0.5); ctx.lineTo(xDer, y + 0.5); ctx.stroke();
+    y += 18;
+    let subtotal = 0;
+    items.forEach((it) => {
+        const qty = Number(it.qty) || 0;
+        const importe = qty * (Number(it.precio) || 0);
+        subtotal += importe;
+        ctx.font = '13px ' + TICKET_FONT;
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.fillText(recortarTexto(ctx, qty + '× ' + it.nombre, L.innerW - 96), xIzq, y);
+        ctx.textAlign = 'right';
+        ctx.fillText('$' + importe.toFixed(2), xDer, y);
+        ctx.textAlign = 'left';
+        y += 20;
+    });
+    ctx.font = 'bold 13px ' + TICKET_FONT;
+    ctx.fillStyle = '#334155';
+    ctx.textAlign = 'left';
+    ctx.fillText('Subtotal:', xIzq, y);
+    ctx.textAlign = 'right';
+    ctx.fillText('$' + subtotal.toFixed(2), xDer, y);
+    ctx.textAlign = 'left';
+    return y + 24;
+}
+function dibujarQrTicket(ctx, qr, x, y, size) {
+    const n = qr.getModuleCount();
+    const cell = size / n;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#0f172a';
+    for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+            if (qr.isDark(r, c)) {
+                ctx.fillRect(x + Math.floor(c * cell), y + Math.floor(r * cell), Math.ceil(cell), Math.ceil(cell));
+            }
+        }
+    }
+}
+// Dibuja todo el contenido del ticket y devuelve la coordenada Y final (para medir el alto).
+function dibujarTicketContenido(ctx, L, data, qr) {
+    const centroX = L.W / 2;
+    const xIzq = L.innerX, xDer = L.innerX + L.innerW;
+    let y = 46; // margen superior (20) + relleno de la tarjeta (26)
+    ctx.textBaseline = 'alphabetic';
+    // --- Encabezado: datos del negocio ---
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 23px ' + TICKET_FONT;
+    ctx.fillText(data.negocioNombre || 'IceControl POS', centroX, y); y += 30;
+    ctx.font = '12.5px ' + TICKET_FONT;
+    ctx.fillStyle = '#64748b';
+    if (data.negocioDireccion) { ctx.fillText(data.negocioDireccion, centroX, y); y += 17; }
+    if (data.negocioTelefono) { ctx.fillText('Tel: ' + data.negocioTelefono, centroX, y); y += 17; }
+    ctx.textAlign = 'left';
+    y += 10;
+    lineaPunteada(ctx, xIzq, xDer, y); y += 22;
+    // --- Fecha / hora / atiende / N° de ticket ---
+    const f = new Date(data.fecha || Date.now());
+    const fechaTxt = Number.isNaN(f.getTime()) ? '' : f.toLocaleDateString();
+    const numVenta = String(data.saleId || '').slice(-8).toUpperCase();
+    filaMetaTicket(ctx, xIzq, xDer, y, 'Fecha', (fechaTxt + '  ' + (data.hora || '')).trim()); y += 19;
+    filaMetaTicket(ctx, xIzq, xDer, y, 'Atendió', data.empleado || '-'); y += 19;
+    filaMetaTicket(ctx, xIzq, xDer, y, 'Ticket N°', numVenta); y += 19;
+    y += 6;
+    lineaPunteada(ctx, xIzq, xDer, y); y += 22;
+    // --- Productos ---
+    y = dibujarSeccionTicket(ctx, L, y, 'NEVERÍA', data.neveria);
+    y = dibujarSeccionTicket(ctx, L, y, 'CYBERNET', data.cybernet);
+    // --- Separador y TOTAL ---
+    lineaPunteada(ctx, xIzq, xDer, y); y += 24;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 16px ' + TICKET_FONT;
+    ctx.fillText('TOTAL', xIzq, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#16a34a';
+    ctx.font = 'bold 22px ' + TICKET_FONT;
+    ctx.fillText('$' + (Number(data.total) || 0).toFixed(2), xDer, y + 2);
+    ctx.textAlign = 'left';
+    y += 22;
+    lineaDoble(ctx, xIzq, xDer, y); y += 26;
+    // --- Código QR / N° de venta ---
+    if (qr) {
+        const qrSize = 150;
+        const qx = Math.round((L.W - qrSize) / 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(qx - 8, y - 8, qrSize + 16, qrSize + 16);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.strokeRect(qx - 8.5, y - 8.5, qrSize + 17, qrSize + 17);
+        dibujarQrTicket(ctx, qr, qx, y, qrSize);
+        y += qrSize + 18;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 12px ' + TICKET_FONT;
+        ctx.fillText('N° ' + numVenta, centroX, y); y += 20;
+        ctx.textAlign = 'left';
+    } else {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 13px ' + TICKET_FONT;
+        ctx.fillText('Ticket N° ' + numVenta, centroX, y); y += 22;
+        ctx.textAlign = 'left';
+    }
+    // --- Pie: gracias + contacto ---
+    lineaPunteada(ctx, xIzq, xDer, y); y += 22;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 14px ' + TICKET_FONT;
+    ctx.fillText('¡Gracias por su compra!', centroX, y); y += 19;
+    const contacto = [data.negocioDireccion, data.negocioTelefono ? 'Tel: ' + data.negocioTelefono : ''].filter(Boolean).join('  ·  ');
+    if (contacto) {
+        ctx.font = '11.5px ' + TICKET_FONT;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(recortarTexto(ctx, contacto, L.innerW), centroX, y); y += 16;
+    }
+    ctx.textAlign = 'left';
+    return y + 4;
+}
+async function generarTicketBlob(data) {
+    // QR (si la librería no carga, el ticket se genera igual sin QR).
+    let qr = null;
+    try {
+        await ensureQrLib();
+        if (typeof window.qrcode === 'function') {
+            qr = window.qrcode(0, 'M');
+            qr.addData(String(data.saleId || 'venta'));
+            qr.make();
+        }
+    } catch (e) { qr = null; }
+    const W = 620;
+    const L = { W, M: 20, cardX: 20, cardW: 580, innerX: 44, innerW: 532 };
+    // Primera pasada (medición) sobre un canvas descartable.
+    const probe = document.createElement('canvas').getContext('2d');
+    const finY = dibujarTicketContenido(probe, L, data, qr);
+    const cardH = finY + 6;
+    const totalH = finY + 46;
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = totalH * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+    // Fondo y tarjeta blanca redondeada.
+    ctx.fillStyle = '#e9eef5';
+    ctx.fillRect(0, 0, W, totalH);
+    rutaRectRedondo(ctx, L.cardX, L.M, L.cardW, cardH, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#dde3ec';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Contenido real.
+    dibujarTicketContenido(ctx, L, data, qr);
+    return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+}
+async function mostrarTicketVenta(data) {
+    try {
+        const blob = await generarTicketBlob(data);
+        if (!blob) return;
+        if (ticketBlobUrl) URL.revokeObjectURL(ticketBlobUrl);
+        ticketBlobActual = blob;
+        ticketBlobUrl = URL.createObjectURL(blob);
+        const f = new Date(data.fecha || Date.now());
+        ticketArchivoNombre = `Ticket_${ymdLocal(Number.isNaN(f.getTime()) ? new Date() : f)}_${String(data.saleId || '').slice(-6)}.png`;
+        const img = document.getElementById('ticket-img');
+        if (img) img.src = ticketBlobUrl;
+        const m = document.getElementById('ticket-modal');
+        if (m) m.classList.add('open');
+    } catch (e) {
+        console.error('Ticket:', e);
+        toast('No se pudo generar el ticket en imagen.', 'danger');
+    }
+}
+function closeTicketModal() {
+    const m = document.getElementById('ticket-modal');
+    if (m) m.classList.remove('open');
+}
+function descargarTicketImagen() {
+    if (!ticketBlobActual) { toast('Primero genera un ticket.', 'warning'); return; }
+    const a = document.createElement('a');
+    a.href = ticketBlobUrl;
+    a.download = ticketArchivoNombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('Imagen del ticket descargada.');
+}
+async function compartirTicketWhatsApp() {
+    if (!ticketBlobActual) { toast('Primero genera un ticket.', 'warning'); return; }
+    const file = new File([ticketBlobActual], ticketArchivoNombre, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+            await navigator.share({ files: [file], title: 'Ticket de venta', text: 'Aquí tienes tu ticket de compra.' });
+            return;
+        } catch (e) {
+            if (e && e.name === 'AbortError') return; // el usuario canceló el compartir
+        }
+    }
+    // Si el navegador no permite compartir imágenes, se descarga para adjuntarla en WhatsApp.
+    const a = document.createElement('a');
+    a.href = ticketBlobUrl;
+    a.download = ticketArchivoNombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('Imagen descargada: adjúntala en WhatsApp.', 'warning');
+}
+if (document.getElementById('btn-ticket-share')) document.getElementById('btn-ticket-share').addEventListener('click', compartirTicketWhatsApp);
+if (document.getElementById('btn-ticket-download')) document.getElementById('btn-ticket-download').addEventListener('click', descargarTicketImagen);
+if (document.getElementById('ticket-modal')) document.getElementById('ticket-modal').addEventListener('click', (e) => { if (e.target.id === 'ticket-modal') closeTicketModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTicketModal(); });
 document.getElementById('btn-backup-export').addEventListener('click', exportBackup);
 document.getElementById('btn-backup-import').addEventListener('click', () => document.getElementById('file-backup-import').click());
 document.getElementById('file-backup-import').addEventListener('change', async (e) => {
