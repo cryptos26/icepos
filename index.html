@@ -812,24 +812,21 @@
         .cyb-qty-input::-webkit-outer-spin-button,
         .cyb-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         .cyb-card .product-btn-stock { font-size: 10px; max-width: 100%; }
-        /* ===== CONMUTADOR NEVERÍA / CYBERNET (móvil/tablet) ===== */
-        .pos-switch { display: none; }
-        @media (max-width: 1023px) {
-            .pos-switch {
-                display: inline-flex; gap: 4px; margin-left: auto;
-                background: var(--bg-body); border: 1px solid var(--border-color);
-                border-radius: 999px; padding: 3px;
-            }
-            .pos-switch-btn {
-                border: none; background: none; color: var(--text-muted);
-                font-family: inherit; font-size: 12px; font-weight: 700;
-                padding: 7px 9px; border-radius: 999px; cursor: pointer;
-                white-space: nowrap; transition: var(--transition);
-            }
-            .pos-switch-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
-            body.pos-view-neveria #cyb-block { display: none; }
-            body.pos-view-cybernet #pos-neveria-block { display: none; }
+        /* ===== CONMUTADOR NEVERÍA / CYBERNET (móvil, tablet y escritorio) ===== */
+        .pos-switch {
+            display: inline-flex; gap: 4px; margin-left: auto;
+            background: var(--bg-body); border: 1px solid var(--border-color);
+            border-radius: 999px; padding: 3px;
         }
+        .pos-switch-btn {
+            border: none; background: none; color: var(--text-muted);
+            font-family: inherit; font-size: 12px; font-weight: 700;
+            padding: 7px 9px; border-radius: 999px; cursor: pointer;
+            white-space: nowrap; transition: var(--transition);
+        }
+        .pos-switch-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
+        body.pos-view-neveria #cyb-block { display: none; }
+        body.pos-view-cybernet #pos-neveria-block { display: none; }
     </style>
     <!-- Firebase SDK (compat) para sincronización tablet + PC -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
