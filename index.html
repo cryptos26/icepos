@@ -856,6 +856,8 @@
             <button class="header-menu-item" id="btn-pedidos-menu" role="menuitem" title="Pedidos y Recepción"><span class="hmi-icon">🛒</span>Pedidos y Recepción</button>
             <button class="header-menu-item owner-only" id="btn-costos-menu" role="menuitem" title="Costos Operativos (luz, alquiler, impuestos, salarios)"><span class="hmi-icon">💸</span>Costos operativos</button>
             <button class="header-menu-item owner-only" id="btn-compras-menu" role="menuitem" title="Compras y Facturas"><span class="hmi-icon">🧾</span>Compras y Facturas</button>
+            <button class="header-menu-item owner-only" id="btn-perecederos-menu" role="menuitem" title="Perecederos y Merma"><span class="hmi-icon">🥬</span>Perecederos y Merma</button>
+            <button class="header-menu-item owner-only" id="btn-mas-vendidos-menu" role="menuitem" title="Reporte de productos más vendidos"><span class="hmi-icon">📈</span>Productos más vendidos</button>
             <button class="header-menu-item owner-only danger" id="btn-lock" role="menuitem" title="Volver a modo empleado"><span class="hmi-icon">🔒</span>Bloquear (modo empleado)</button>
             <div class="header-menu-sep owner-only"></div>
             <button class="header-menu-item owner-only" id="btn-show-negocio" role="menuitem"><span class="hmi-icon">⚙️</span>Datos del negocio</button>
@@ -1069,6 +1071,15 @@
                         <label>Unidades por empaque / bulto (opcional):</label>
                         <input type="number" id="prod-factor" min="1" step="1" placeholder="Ej: 27 (caja de Cream Pop)">
                         <small style="font-size:11px;color:var(--text-muted);">Si el producto se compra por caja o paquete. Se usará por defecto en compras y pedidos.</small>
+                    </div>
+                    <div class="form-group" style="margin-top:10px;">
+                        <label>Perecedero / de fácil deterioro:</label>
+                        <label class="checkbox-row" style="align-items:center; margin:0;">
+                            <span>Se daña rápido (ej. banana, frutas)</span>
+                            <input type="checkbox" id="prod-perecedero">
+                        </label>
+                        <input type="number" id="prod-vida-dias" min="0" step="1" placeholder="Días de vida útil (ej. 3)" style="margin-top:8px;">
+                        <small style="font-size:11px;color:var(--text-muted);">Indica cuántos días se mantiene en buen estado para avisarte antes de que se dañe.</small>
                     </div>
                     <div class="form-group" style="margin-top:10px;">
                         <label>Gestionar Categorías:</label>
@@ -1397,6 +1408,35 @@
             <button type="button" class="btn-form btn-primary-form" id="btn-ticket-share" style="flex:1; margin:0;">📤 Compartir por WhatsApp</button>
             <button type="button" class="btn-mini" id="btn-ticket-download" style="background:var(--bg-body); color:var(--text-main);">⬇️ Descargar imagen</button>
         </div>
+    </div>
+</div>
+<div class="modal-overlay" id="perecederos-modal">
+    <div class="modal-card" style="max-width:620px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <h2 style="margin:0;">🥬 Perecederos y Merma</h2>
+            <button type="button" class="btn-mini" onclick="closePerecederosModal()" style="background:var(--bg-body);color:var(--text-main);">Cerrar</button>
+        </div>
+        <p class="modal-sub">Vigila los insumos de fácil deterioro (banana, frutas), registra lo que se dañe y recibe sugerencias de compra.</p>
+        <p style="font-size:13px;font-weight:700;color:var(--text-main);margin:10px 0 8px;">⏳ Por caducar</p>
+        <div id="perecederos-alertas" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow:auto;"></div>
+        <p style="font-size:13px;font-weight:700;color:var(--text-main);margin:16px 0 8px;">📉 Registrar merma (se dañó / se venció)</p>
+        <div class="form-row-3" style="gap:8px;">
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Producto:</label>
+                <select id="merma-prod"></select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Cantidad:</label>
+                <input type="number" id="merma-cant" min="0" step="1" placeholder="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Motivo (opcional):</label>
+                <input type="text" id="merma-motivo" placeholder="Ej: se maduró">
+            </div>
+        </div>
+        <button type="button" class="btn-form btn-primary-form" id="btn-merma-save" style="margin-top:8px;">Registrar merma</button>
+        <p style="font-size:13px;font-weight:700;color:var(--text-main);margin:16px 0 8px;">🛒 Sugerencias de compra</p>
+        <div id="perecederos-sugerencias" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow:auto;"></div>
     </div>
 </div>
 <div class="toast-container" id="toast-container"></div>
@@ -2562,6 +2602,7 @@ function guardarCompra() {
             nuevas++;
         }
         inventario[key].stock = (parseFloat(inventario[key].stock) || 0) + unidades;
+        if (inventario[key].perecedero) inventario[key].fechaIngresoMs = Date.now();
         if (actualizarCosto && costoUnit > 0) inventario[key].compra = +costoUnit.toFixed(4);
         total += qty * costoBulto;
         unidadesTotal += unidades;
@@ -2885,6 +2926,7 @@ window.confirmarRecepcion = function(id) {
         const costoBulto = +(costoUnit * factor).toFixed(4);
         if (key && inventario[key]) {
             inventario[key].stock = (parseFloat(inventario[key].stock) || 0) + unidades;
+            if (inventario[key].perecedero) inventario[key].fechaIngresoMs = Date.now();
             stockDeltas[key] = (stockDeltas[key] || 0) + unidades;
         }
         totalCompra += bultos * costoBulto;
@@ -2993,6 +3035,8 @@ formProd.addEventListener('submit', e => {
     const precio  = parseFloat(prodVenta.value);
     const stock   = parseInt(prodStock.value);
     const factor  = Math.max(1, parseInt(prodFactor.value, 10) || 1);
+    const perecedero = document.getElementById('prod-perecedero').checked;
+    const vidaDias = Math.max(0, parseInt(document.getElementById('prod-vida-dias').value, 10) || 0);
     if (isNaN(compra) || isNaN(precio) || isNaN(stock)) { toast('Datos inválidos.', 'danger'); return; }
     if (!categoriasCatalogo.includes(cat)) {
         categoriasCatalogo.push(cat);
@@ -3002,7 +3046,10 @@ formProd.addEventListener('submit', e => {
     if (!key) { toast('Nombre inválido.', 'danger'); return; }
     const isNew = !id;
     const prev = inventario[key] || {};
-    inventario[key] = { ...prev, nombre, categoria: cat, compra, precio, stock, factor };
+    inventario[key] = { ...prev, nombre, categoria: cat, compra, precio, stock, factor, perecedero, vidaDias };
+    if (perecedero && (isNew || stock > (parseFloat(prev.stock) || 0))) {
+        inventario[key].fechaIngresoMs = Date.now();
+    }
     if (id) {
         btnSubmitProd.textContent = 'Guardar Producto';
         btnCancelEdit.style.display = 'none';
@@ -3026,6 +3073,8 @@ window.editProduct = function(key) {
     prodVenta.value = it.precio;
     prodStock.value = it.stock;
     prodFactor.value = it.factor || 1;
+    document.getElementById('prod-perecedero').checked = !!it.perecedero;
+    document.getElementById('prod-vida-dias').value = it.vidaDias || '';
     btnSubmitProd.textContent = 'Actualizar Cambios';
     btnCancelEdit.style.display = 'inline-block';
     actualizarPreviewGanancia();
@@ -4412,6 +4461,237 @@ if (document.getElementById('btn-ticket-share')) document.getElementById('btn-ti
 if (document.getElementById('btn-ticket-download')) document.getElementById('btn-ticket-download').addEventListener('click', descargarTicketImagen);
 if (document.getElementById('ticket-modal')) document.getElementById('ticket-modal').addEventListener('click', (e) => { if (e.target.id === 'ticket-modal') closeTicketModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTicketModal(); });
+// ===================== PERECEDEROS Y MERMA (solo Dueño, desde el menú ☰) =====================
+// Un insumo "perecedero" lleva { perecedero:true, vidaDias:N, fechaIngresoMs } y se avisa
+// antes de que se dañe. La merma descuenta stock y se suma al costo del día.
+function esPerecedero(it) { return !!(it && it.perecedero); }
+// Días restantes de vida útil (puede ser negativo si ya venció). null = sin datos.
+function diasDeVidaRestantes(it) {
+    if (!esPerecedero(it)) return null;
+    const base = it.fechaIngresoMs;
+    const vida = Number(it.vidaDias) || 0;
+    if (!base || vida <= 0) return null;
+    return Math.floor((base + vida * 86400000 - Date.now()) / 86400000);
+}
+// Unidades vendidas de un producto en los últimos N días (nevería o cybernet).
+function ventasUltimosDias(key, negocio, dias) {
+    const desde = Date.now() - dias * 86400000;
+    const src = negocio === 'cybernet' ? cybHistorial : historial;
+    let qty = 0;
+    src.forEach(h => {
+        if (h.tipo !== 'venta' || h.anulada) return;
+        const f = fechaDeMovimiento(h);
+        if (Number.isNaN(f.getTime()) || f.getTime() < desde) return;
+        const c = negocio === 'cybernet' ? h.cybCarrito : h.carrito;
+        if (c && c[key]) qty += Number(c[key]) || 0;
+    });
+    return qty;
+}
+function renderPerecederos() {
+    const cAlertas = document.getElementById('perecederos-alertas');
+    const cSug = document.getElementById('perecederos-sugerencias');
+    const sel = document.getElementById('merma-prod');
+    if (!cAlertas) return;
+    const perecederos = Object.keys(inventario).filter(k => esPerecedero(inventario[k]) && !inventario[k].virtual);
+    // --- Alertas de caducidad ---
+    const conStock = perecederos.filter(k => (parseFloat(inventario[k].stock) || 0) > 0);
+    if (!conStock.length) {
+        cAlertas.innerHTML = '<div class="empty-state" style="padding:12px;">No hay perecederos con stock. Marca un producto como "Perecedero" en Administrar Catálogo para vigilarlo aquí.</div>';
+    } else {
+        conStock.sort((a, b) => {
+            const da = diasDeVidaRestantes(inventario[a]); const db = diasDeVidaRestantes(inventario[b]);
+            return (da == null ? 99999 : da) - (db == null ? 99999 : db);
+        });
+        cAlertas.innerHTML = conStock.map(k => {
+            const it = inventario[k];
+            const d = diasDeVidaRestantes(it);
+            let cls = 'badge-ok', txt = 'Sin fecha de ingreso';
+            if (d != null) {
+                if (d < 0) { cls = 'badge-danger'; txt = `Vencido hace ${Math.abs(d)} día(s)`; }
+                else if (d <= 2) { cls = 'badge-warn'; txt = `Vence en ${d} día(s)`; }
+                else { cls = 'badge-ok'; txt = `Vence en ${d} días`; }
+            }
+            return `<div class="pending-item">
+                <div class="pending-meta">
+                    <strong>${it.nombre}</strong>
+                    <small>Stock: ${it.stock || 0} ${it.unidad || 'uds'} · Vida útil: ${it.vidaDias || 0} día(s)</small>
+                </div>
+                <span class="badge ${cls}">${txt}</span>
+            </div>`;
+        }).join('');
+    }
+    // --- Sugerencias de compra ---
+    if (cSug) {
+        if (!perecederos.length) {
+            cSug.innerHTML = '<div class="empty-state" style="padding:12px;">Marca productos como perecederos para ver sugerencias.</div>';
+        } else {
+            const lineas = perecederos.map(k => {
+                const it = inventario[k];
+                const v7 = ventasUltimosDias(k, 'neveria', 7);
+                const promDia = v7 / 7;
+                const stock = parseFloat(it.stock) || 0;
+                if (v7 <= 0) {
+                    return `<div class="pending-item">
+                        <div class="pending-meta"><strong>${it.nombre}</strong><small>Sin ventas en 7 días · ${stock} en stock</small></div>
+                        <span class="badge badge-danger">No rota</span>
+                    </div>`;
+                }
+                const sugerido = Math.max(1, Math.ceil(promDia * 2));
+                return `<div class="pending-item">
+                    <div class="pending-meta"><strong>${it.nombre}</strong><small>Vende ~${promDia.toFixed(1)}/día · compra poco y seguido (2 días)</small></div>
+                    <span class="badge badge-ok">Comprar ~${sugerido}</span>
+                </div>`;
+            });
+            cSug.innerHTML = lineas.join('');
+        }
+    }
+    // --- Selector de producto para la merma ---
+    if (sel) {
+        const prev = sel.value;
+        const opts = Object.keys(inventario).filter(k => !inventario[k].virtual)
+            .map(k => `<option value="${k}">${inventario[k].nombre}${esPerecedero(inventario[k]) ? ' 🥬' : ''}</option>`).join('');
+        sel.innerHTML = opts || '<option value="">(sin productos)</option>';
+        if (prev && inventario[prev]) sel.value = prev;
+    }
+}
+function registrarMerma() {
+    const key = document.getElementById('merma-prod').value;
+    const qty = parseFloat(document.getElementById('merma-cant').value);
+    const motivo = (document.getElementById('merma-motivo').value || '').trim();
+    const it = inventario[key];
+    if (!it) { toast('Selecciona un producto.', 'warning'); return; }
+    if (!(qty > 0)) { toast('Escribe una cantidad válida.', 'warning'); return; }
+    const disp = it.unidad === 'bolas' ? getStockDisponible(key) : (parseFloat(it.stock) || 0);
+    if (qty > disp) { toast('La cantidad supera el stock disponible.', 'danger'); return; }
+    const costo = qty * costoUnitario(key);
+    it.stock = Math.max(0, (parseFloat(it.stock) || 0) - qty);
+    cajaDia.costos += costo;
+    cajaDia.ganancias -= costo;
+    const hora = horaActual();
+    const fecha = new Date().toISOString();
+    const empleado = session.employeeName || (session.mode === 'dueno' ? 'Dueño' : 'Sin identificar');
+    const entry = {
+        hora, fecha, tipo: 'merma',
+        desc: `Merma: ${qty} ${it.unidad === 'bolas' ? 'bolas' : 'und'} de ${it.nombre}${motivo ? ' · ' + motivo : ''}`,
+        monto: 0, costo, ganancia: -costo, empleado, mermaKey: key, mermaQty: qty
+    };
+    historial.unshift(entry);
+    document.getElementById('merma-cant').value = '';
+    document.getElementById('merma-motivo').value = '';
+    saveData(); renderAll();
+    renderPerecederos();
+    if (typeof cloudCommitSale === 'function') {
+        cloudCommitSale({
+            storeId: cloudStoreId,
+            stockDeltas: { [key]: -qty },
+            shiftDelta: { ventas: 0, costos: costo, ganancias: -costo, transacciones: 0 },
+            historyEntry: entry
+        });
+    }
+    toast(`Merma registrada: ${qty} und de ${it.nombre} (-$${costo.toFixed(2)}).`, 'warning');
+}
+function openPerecederosModal() {
+    renderPerecederos();
+    const m = document.getElementById('perecederos-modal');
+    if (m) m.classList.add('open');
+}
+function closePerecederosModal() {
+    const m = document.getElementById('perecederos-modal');
+    if (m) m.classList.remove('open');
+}
+if (document.getElementById('btn-perecederos-menu')) document.getElementById('btn-perecederos-menu').addEventListener('click', openPerecederosModal);
+if (document.getElementById('btn-merma-save')) document.getElementById('btn-merma-save').addEventListener('click', registrarMerma);
+if (document.getElementById('perecederos-modal')) document.getElementById('perecederos-modal').addEventListener('click', (e) => { if (e.target.id === 'perecederos-modal') closePerecederosModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePerecederosModal(); });
+// ===================== REPORTE PDF: PRODUCTOS MÁS VENDIDOS =====================
+// Agrega cantidades e ingresos por producto a partir del historial de ventas.
+function ventasPorProductoPeriodo(desdeMs, hastaMs) {
+    const acc = {};
+    const dentro = (h) => {
+        if (h.tipo !== 'venta' || h.anulada) return false;
+        const f = fechaDeMovimiento(h);
+        if (Number.isNaN(f.getTime())) return false;
+        const t = f.getTime();
+        return t >= desdeMs && t <= hastaMs;
+    };
+    historial.filter(dentro).forEach(h => {
+        const c = h.carrito;
+        if (!c) return;
+        for (const k in c) {
+            const it = inventario[k] || {};
+            const qty = Number(c[k]) || 0;
+            const o = acc[k] || (acc[k] = { nombre: it.nombre || k, negocio: 'Nevería', qty: 0, monto: 0 });
+            o.qty += qty; o.monto += qty * (Number(it.precio) || 0);
+        }
+    });
+    cybHistorial.filter(dentro).forEach(h => {
+        const c = h.cybCarrito;
+        if (!c) return;
+        for (const k in c) {
+            const it = cybCatalogo[k] || {};
+            const qty = Number(c[k]) || 0;
+            const o = acc[k] || (acc[k] = { nombre: it.nombre || k, negocio: 'Cybernet', qty: 0, monto: 0 });
+            o.qty += qty; o.monto += qty * (Number(it.precio) || 0);
+        }
+    });
+    return Object.values(acc).sort((a, b) => b.qty - a.qty);
+}
+async function generarReporteMasVendidosPDF() {
+    try { await ensureJsPDF(); } catch (e) { toast('No se pudo cargar el generador de PDF.', 'danger'); return; }
+    const { jsPDF } = window.jspdf;
+    const now = new Date();
+    const desde = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const hasta = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).getTime();
+    const mesTitulo = now.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+    const lista = ventasPorProductoPeriodo(desde, hasta);
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const W = doc.internal.pageSize.getWidth();
+    encabezadoPdf(doc, 'PRODUCTOS MÁS VENDIDOS', `${negocioConfig.nombre || 'IceControl POS'} - ${mesTitulo}`);
+    const fila = (y, etiqueta, valor, color) => {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(110, 110, 110);
+        doc.text(etiqueta, 40, y);
+        doc.setFont('helvetica', 'bold'); doc.setTextColor.apply(doc, color || [40, 40, 40]);
+        doc.text(valor, W - 40, y, { align: 'right' });
+    };
+    let y = 104;
+    if (!lista.length) {
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90, 90, 90);
+        doc.text('Sin ventas registradas en el mes actual.', 40, y);
+    } else {
+        const totalUnd = lista.reduce((s, x) => s + x.qty, 0);
+        const totalMonto = lista.reduce((s, x) => s + x.monto, 0);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(60, 60, 60);
+        doc.text('Resumen del mes', 40, y); y += 20;
+        fila(y, 'Unidades vendidas', String(totalUnd)); y += 16;
+        fila(y, 'Ingresos por ventas', '$' + totalMonto.toFixed(2), [178, 20, 32]); y += 16;
+        fila(y, 'Productos distintos vendidos', String(lista.length)); y += 26;
+        const top8 = lista.slice(0, 8).map(x => ({ label: String(x.nombre).slice(0, 9), value: x.qty }));
+        dibujarMiniBarras(doc, { x: 40, y: y + 8, w: W - 80, h: 120, items: top8, titulo: 'Top 8 por unidades vendidas', color: [59, 130, 246], formato: v => String(v) });
+        y += 152;
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(60, 60, 60);
+        doc.text('Ranking de productos (mes actual)', 40, y); y += 18;
+        doc.setFontSize(9); doc.setTextColor(120, 120, 120);
+        doc.text('#', 40, y); doc.text('Producto', 58, y); doc.text('Negocio', 300, y);
+        doc.text('Und.', W - 130, y, { align: 'right' }); doc.text('Ingresos', W - 40, y, { align: 'right' });
+        y += 6;
+        doc.setDrawColor(220, 220, 220); doc.line(40, y, W - 40, y); y += 12;
+        lista.slice(0, 60).forEach((x, i) => {
+            if (y > 780) { doc.addPage(); y = 60; }
+            doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(50, 50, 50);
+            doc.text(String(i + 1), 40, y);
+            doc.text(String(x.nombre).slice(0, 44), 58, y);
+            doc.setTextColor(130, 130, 130); doc.text(x.negocio, 300, y);
+            doc.setTextColor(50, 50, 50); doc.text(String(x.qty), W - 130, y, { align: 'right' });
+            doc.setFont('helvetica', 'bold'); doc.setTextColor(178, 20, 32);
+            doc.text('$' + x.monto.toFixed(2), W - 40, y, { align: 'right' });
+            y += 14;
+        });
+    }
+    piePdf(doc);
+    doc.save(`MasVendidos_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}.pdf`);
+    toast('✅ Reporte de productos más vendidos generado.');
+}
+if (document.getElementById('btn-mas-vendidos-menu')) document.getElementById('btn-mas-vendidos-menu').addEventListener('click', generarReporteMasVendidosPDF);
 document.getElementById('btn-backup-export').addEventListener('click', exportBackup);
 document.getElementById('btn-backup-import').addEventListener('click', () => document.getElementById('file-backup-import').click());
 document.getElementById('file-backup-import').addEventListener('change', async (e) => {
