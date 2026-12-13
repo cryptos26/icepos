@@ -858,6 +858,7 @@
             <button class="header-menu-item" id="btn-owner-mode" role="menuitem" title="Entrar como Dueño (PIN)"><span class="hmi-icon">👑</span>Entrar como Dueño</button>
             <button class="header-menu-item" id="btn-pedidos-menu" role="menuitem" title="Pedidos y Recepción"><span class="hmi-icon">🛒</span>Pedidos y Recepción</button>
             <button class="header-menu-item owner-only" id="btn-costos-menu" role="menuitem" title="Costos Operativos (luz, alquiler, impuestos, salarios)"><span class="hmi-icon">💸</span>Costos operativos</button>
+            <button class="header-menu-item owner-only" id="btn-compras-menu" role="menuitem" title="Compras y Facturas"><span class="hmi-icon">🧾</span>Compras y Facturas</button>
             <button class="header-menu-item owner-only danger" id="btn-lock" role="menuitem" title="Volver a modo empleado"><span class="hmi-icon">🔒</span>Bloquear (modo empleado)</button>
             <div class="header-menu-sep owner-only"></div>
             <button class="header-menu-item owner-only" id="btn-show-negocio" role="menuitem"><span class="hmi-icon">⚙️</span>Datos del negocio</button>
@@ -1126,45 +1127,7 @@
                     </div>
                     <div id="pedido-sugerido" style="display:flex; flex-direction:column; gap:8px;"></div>
                 </div>
-                <!-- REGISTRAR COMPRA / ESCANEAR FACTURA -->
-                <div class="caja-reinicio-row" style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px;">
-                    <p style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:10px;">🧾 Registrar Compra / Escanear Factura</p>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-                        <button type="button" class="btn-mini" id="btn-compra-scan" style="background:var(--primary); color:#fff; border-color:var(--primary);">📷 Escanear factura</button>
-                        <button type="button" class="btn-mini" id="btn-compra-addline" style="background:var(--bg-body); color:var(--text-main);">➕ Agregar línea</button>
-                        <button type="button" class="btn-mini" id="btn-compra-clear" style="background:var(--bg-body); color:var(--text-main);">Limpiar</button>
-                        <input type="file" id="file-compra-scan" accept="image/*,application/pdf" hidden>
-                    </div>
-                    <div id="compra-lines" style="display:flex; flex-direction:column; gap:8px;"></div>
-                    <datalist id="compra-prod-list"></datalist>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
-                        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Total de la compra:</span>
-                        <span id="compra-total" style="font-size:16px; font-weight:800; color:var(--primary);">$0.00</span>
-                    </div>
-                    <label class="checkbox-row" style="align-items:center; margin-top:8px;">
-                        <span>Actualizar precio de compra con el de la factura</span>
-                        <input type="checkbox" id="compra-actualizar-costo">
-                    </label>
-                    <button type="button" class="btn-form btn-primary-form" id="btn-compra-save" style="margin-top:8px;">Guardar compra (sumar al stock)</button>
-                    <div id="compra-status" style="font-size:12px; color:var(--text-muted); margin-top:6px;"></div>
-                    <textarea id="compra-ocr-raw" placeholder="Texto leído de la factura (referencia)" style="display:none; width:100%; height:120px; margin-top:8px; font-size:11px; font-family:monospace;"></textarea>
-                </div>
-                <!-- HISTORIAL Y REPORTE DE COMPRAS -->
-                <div class="caja-reinicio-row" style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
-                        <p style="font-size:13px;font-weight:700;color:var(--text-main);margin:0;">📊 Historial y Reporte de Compras</p>
-                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <select id="compra-reporte-periodo" class="btn-mini" style="background:var(--bg-body); color:var(--text-main);">
-                                <option value="hoy">Hoy</option>
-                                <option value="mes" selected>Este mes</option>
-                                <option value="todo">Todo</option>
-                            </select>
-                            <button type="button" class="btn-mini" id="btn-reporte-compras" style="background:var(--success-bg); color:var(--success-text); border-color:var(--success);">📋 Copiar reporte</button>
-                        </div>
-                    </div>
-                    <div id="compras-resumen" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
-                    <div id="lista-compras" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow:auto;"></div>
-                </div>
+                <!-- COMPRAS (registrar/scan e historial): ahora se accede desde el menú ☰ (ventana fija, solo Dueño) -->
             </div>
             <!-- PEDIDOS Y RECEPCIÓN: se accede desde el menú ☰ (ventana fija) -->
             <!-- EMPLEADOS Y HORARIOS (solo Dueño) -->
@@ -1371,6 +1334,55 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
             <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Total costos operativos:</span>
             <span id="costos-op-total" style="font-size:16px; font-weight:800; color:var(--warning-text);">$0.00</span>
+        </div>
+    </div>
+</div>
+<!-- MODAL COMPRAS / FACTURAS (acceso fijo desde el menú ☰, solo Dueño) -->
+<div class="modal-overlay" id="compras-modal">
+    <div class="modal-card" style="max-width:620px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <h2 style="margin:0;">🧾 Compras y Facturas</h2>
+            <button type="button" class="btn-mini" onclick="closeComprasModal()" style="background:var(--bg-body);color:var(--text-main);">Cerrar</button>
+        </div>
+        <p class="modal-sub">Registra la factura de compra (o escanéala) para sumar al stock. También consulta el historial y el reporte de compras.</p>
+        <!-- REGISTRAR COMPRA / ESCANEAR FACTURA -->
+        <div class="caja-reinicio-row" style="padding-top:0; margin-top:0;">
+            <p style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:10px;">🧾 Registrar Compra / Escanear Factura</p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" class="btn-mini" id="btn-compra-scan" style="background:var(--primary); color:#fff; border-color:var(--primary);">📷 Escanear factura</button>
+                <button type="button" class="btn-mini" id="btn-compra-addline" style="background:var(--bg-body); color:var(--text-main);">➕ Agregar línea</button>
+                <button type="button" class="btn-mini" id="btn-compra-clear" style="background:var(--bg-body); color:var(--text-main);">Limpiar</button>
+                <input type="file" id="file-compra-scan" accept="image/*,application/pdf" hidden>
+            </div>
+            <div id="compra-lines" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <datalist id="compra-prod-list"></datalist>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
+                <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Total de la compra:</span>
+                <span id="compra-total" style="font-size:16px; font-weight:800; color:var(--primary);">$0.00</span>
+            </div>
+            <label class="checkbox-row" style="align-items:center; margin-top:8px;">
+                <span>Actualizar precio de compra con el de la factura</span>
+                <input type="checkbox" id="compra-actualizar-costo">
+            </label>
+            <button type="button" class="btn-form btn-primary-form" id="btn-compra-save" style="margin-top:8px;">Guardar compra (sumar al stock)</button>
+            <div id="compra-status" style="font-size:12px; color:var(--text-muted); margin-top:6px;"></div>
+            <textarea id="compra-ocr-raw" placeholder="Texto leído de la factura (referencia)" style="display:none; width:100%; height:120px; margin-top:8px; font-size:11px; font-family:monospace;"></textarea>
+        </div>
+        <!-- HISTORIAL Y REPORTE DE COMPRAS -->
+        <div class="caja-reinicio-row" style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+                <p style="font-size:13px;font-weight:700;color:var(--text-main);margin:0;">📊 Historial y Reporte de Compras</p>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <select id="compra-reporte-periodo" class="btn-mini" style="background:var(--bg-body); color:var(--text-main);">
+                        <option value="hoy">Hoy</option>
+                        <option value="mes" selected>Este mes</option>
+                        <option value="todo">Todo</option>
+                    </select>
+                    <button type="button" class="btn-mini" id="btn-reporte-compras" style="background:var(--success-bg); color:var(--success-text); border-color:var(--success);">📋 Copiar reporte</button>
+                </div>
+            </div>
+            <div id="compras-resumen" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;"></div>
+            <div id="lista-compras" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow:auto;"></div>
         </div>
     </div>
 </div>
@@ -3836,6 +3848,24 @@ if (document.getElementById('costos-modal')) {
     document.getElementById('costos-modal').addEventListener('click', (e) => { if (e.target.id === 'costos-modal') closeCostosModal(); });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCostosModal(); });
+// ===== MODAL COMPRAS / FACTURAS (acceso fijo desde el menú ☰, solo Dueño) =====
+function openComprasModal() {
+    if (typeof renderCompraLineas === 'function') renderCompraLineas();
+    if (typeof renderCompras === 'function') renderCompras();
+    const m = document.getElementById('compras-modal');
+    if (m) m.classList.add('open');
+}
+function closeComprasModal() {
+    const m = document.getElementById('compras-modal');
+    if (m) m.classList.remove('open');
+}
+if (document.getElementById('btn-compras-menu')) {
+    document.getElementById('btn-compras-menu').addEventListener('click', openComprasModal);
+}
+if (document.getElementById('compras-modal')) {
+    document.getElementById('compras-modal').addEventListener('click', (e) => { if (e.target.id === 'compras-modal') closeComprasModal(); });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeComprasModal(); });
 // ===== CONMUTADOR NEVERÍA / CYBERNET (móvil/tablet) =====
 let posView = localStorage.getItem('icepos_pos_view') || 'ambos';
 function setPosView(view) {
@@ -4514,6 +4544,8 @@ window.openPedidosModal = openPedidosModal;
 window.closePedidosModal = closePedidosModal;
 window.openCostosModal = openCostosModal;
 window.closeCostosModal = closeCostosModal;
+window.openComprasModal = openComprasModal;
+window.closeComprasModal = closeComprasModal;
 // ===================== INIT =====================
 window.addEventListener('DOMContentLoaded', () => {
     loadData();
