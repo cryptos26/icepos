@@ -856,6 +856,7 @@
         <div class="header-menu" id="header-menu-panel" role="menu">
             <button class="header-menu-item" id="btn-fichar" role="menuitem" title="Marcar entrada / salida"><span class="hmi-icon">🕒</span>Fichar entrada / salida</button>
             <button class="header-menu-item" id="btn-owner-mode" role="menuitem" title="Entrar como Dueño (PIN)"><span class="hmi-icon">👑</span>Entrar como Dueño</button>
+            <button class="header-menu-item" id="btn-pedidos-menu" role="menuitem" title="Pedidos y Recepción"><span class="hmi-icon">🛒</span>Pedidos y Recepción</button>
             <button class="header-menu-item owner-only danger" id="btn-lock" role="menuitem" title="Volver a modo empleado"><span class="hmi-icon">🔒</span>Bloquear (modo empleado)</button>
             <div class="header-menu-sep owner-only"></div>
             <button class="header-menu-item owner-only" id="btn-show-negocio" role="menuitem"><span class="hmi-icon">⚙️</span>Datos del negocio</button>
@@ -1189,21 +1190,7 @@
                     <div id="lista-compras" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow:auto;"></div>
                 </div>
             </div>
-            <!-- PEDIDOS Y RECEPCIÓN (Dueño y Empleada) -->
-            <div class="card" id="section-pedidos">
-                <div class="card-title">
-                    <span class="card-title-text">🛒 Pedidos y Recepción</span>
-                    <button class="btn-mini" id="btn-gen-pedido-sug" style="background:var(--primary); color:#fff; border-color:var(--primary);">🔄 Generar sugerencia</button>
-                </div>
-                <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Sugerencia según productos bajo su umbral. Ajusta los <strong>bultos</strong> y envía el pedido. El Dueño debe autorizarlo antes de recibir la mercadería.</p>
-                <div id="pedido-sug-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
-                <button type="button" class="btn-form btn-primary-form" id="btn-crear-pedido" style="margin-top:10px;">📤 Crear pedido (enviar al Dueño)</button>
-
-                <div style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px;">
-                    <p style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:8px;">📋 Pedidos</p>
-                    <div id="lista-pedidos" style="display:flex; flex-direction:column; gap:10px; max-height:460px; overflow:auto;"></div>
-                </div>
-            </div>
+            <!-- PEDIDOS Y RECEPCIÓN: se accede desde el menú ☰ (ventana fija) -->
             <!-- EMPLEADOS Y HORARIOS (solo Dueño) -->
             <div class="card owner-only" id="section-empleados">
                 <div class="card-title">
@@ -1356,6 +1343,27 @@
             <button type="button" class="btn-mini" id="pin-cancel" style="background:var(--bg-body);color:var(--text-main);">Cancelar</button>
         </div>
         <div class="modal-hint" id="pin-hint"></div>
+    </div>
+</div>
+<!-- MODAL PEDIDOS Y RECEPCIÓN (acceso fijo desde el menú ☰) -->
+<div class="modal-overlay" id="pedidos-modal">
+    <div class="modal-card" style="max-width:560px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <h2 style="margin:0;">🛒 Pedidos y Recepción</h2>
+            <button type="button" class="btn-mini" onclick="closePedidosModal()" style="background:var(--bg-body);color:var(--text-main);">Cerrar</button>
+        </div>
+        <p class="modal-sub">Sugerencia según productos bajo su umbral. Ajusta los <strong>bultos</strong> y envía el pedido. El Dueño debe autorizarlo antes de recibir la mercadería.</p>
+        <div id="section-pedidos">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                <button class="btn-mini" id="btn-gen-pedido-sug" style="background:var(--primary); color:#fff; border-color:var(--primary);">🔄 Generar sugerencia</button>
+            </div>
+            <div id="pedido-sug-lista" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <button type="button" class="btn-form btn-primary-form" id="btn-crear-pedido" style="margin-top:10px;">📤 Crear pedido (enviar al Dueño)</button>
+            <div style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px;">
+                <p style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:8px;">📋 Pedidos</p>
+                <div id="lista-pedidos" style="display:flex; flex-direction:column; gap:10px; max-height:420px; overflow:auto;"></div>
+            </div>
+        </div>
     </div>
 </div>
 <div class="toast-container" id="toast-container"></div>
@@ -3720,6 +3728,13 @@ function renderAll() {
 }
 // ===================== MOBILE NAV =====================
 function switchTab(tabId) {
+    if (tabId === 'pedidos') {
+        document.querySelectorAll('.mobile-nav-item').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-tab') === 'pedidos');
+        });
+        openPedidosModal();
+        return;
+    }
     activeMobileTab = tabId;
     if (window.innerWidth >= 1024) {
         document.querySelectorAll('.mobile-hidden').forEach(el => el.classList.remove('mobile-hidden'));
@@ -3732,10 +3747,9 @@ function switchTab(tabId) {
         ventas:     ['section-kpis','section-pos','section-venta'],
         inventario: ['section-inventario'],
         historial:  ['section-historial'],
-        pedidos:    ['section-pedidos'],
         catalogo:   ['section-catalogo']
     };
-    ['section-kpis','section-pos','section-venta','section-inventario','section-historial','section-pedidos','section-catalogo'].forEach(id => {
+    ['section-kpis','section-pos','section-venta','section-inventario','section-historial','section-catalogo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('mobile-hidden');
     });
@@ -3780,6 +3794,23 @@ if (btnHeaderMenu && headerMenuPanel) {
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHeaderMenu(); });
 }
+// ===== MODAL PEDIDOS Y RECEPCIÓN (acceso fijo desde el menú ☰) =====
+function openPedidosModal() {
+    if (typeof renderPedidos === 'function') renderPedidos();
+    const m = document.getElementById('pedidos-modal');
+    if (m) m.classList.add('open');
+}
+function closePedidosModal() {
+    const m = document.getElementById('pedidos-modal');
+    if (m) m.classList.remove('open');
+}
+if (document.getElementById('btn-pedidos-menu')) {
+    document.getElementById('btn-pedidos-menu').addEventListener('click', openPedidosModal);
+}
+if (document.getElementById('pedidos-modal')) {
+    document.getElementById('pedidos-modal').addEventListener('click', (e) => { if (e.target.id === 'pedidos-modal') closePedidosModal(); });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePedidosModal(); });
 // ===== CONMUTADOR NEVERÍA / CYBERNET (móvil/tablet) =====
 let posView = localStorage.getItem('icepos_pos_view') || 'ambos';
 function setPosView(view) {
@@ -4454,6 +4485,8 @@ window.connectCloud = connectCloud;
 window.pushToCloud = pushToCloud;
 window.pullFromCloud = pullFromCloud;
 window.disconnectCloud = disconnectCloud;
+window.openPedidosModal = openPedidosModal;
+window.closePedidosModal = closePedidosModal;
 // ===================== INIT =====================
 window.addEventListener('DOMContentLoaded', () => {
     loadData();
