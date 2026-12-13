@@ -1600,6 +1600,10 @@ function loadData() {
     // Empleadas, fichajes y PIN del Dueño
     try { ownerPin = localStorage.getItem('icepos_owner_pin') || '1234'; } catch(e) { ownerPin = '1234'; }
     try { empleados = JSON.parse(localStorage.getItem('icepos_empleados')) || []; } catch(e) { empleados = []; }
+    // Empleada por defecto para que la app funcione desde el primer uso (PIN: 1111)
+    if (!empleados.length) {
+        empleados = [{ id: 'emp-default', nombre: 'Empleada', pin: '1111' }];
+    }
     try { fichajes  = JSON.parse(localStorage.getItem('icepos_fichajes')) || []; } catch(e) { fichajes = []; }
     try { compras   = JSON.parse(localStorage.getItem('icepos_compras')) || []; } catch(e) { compras = []; }
     try { pedidos   = JSON.parse(localStorage.getItem('icepos_pedidos_oc')) || []; } catch(e) { pedidos = []; }
