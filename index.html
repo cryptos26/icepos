@@ -283,6 +283,28 @@
             color: var(--text-muted);
         }
         .product-btn.stock-critical .product-btn-stock { background: var(--warning-bg); color: var(--warning-text); }
+        /* Tarjeta de producto con imagen (POS) */
+        .product-btn.product-with-img { justify-content: flex-start; gap: 6px; padding: 10px 8px; }
+        .product-btn-img-box {
+            width: 100%;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 2px;
+        }
+        .product-btn-img-box img {
+            width: 72px; height: 72px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: var(--bg-body);
+            display: block;
+        }
+        .product-btn-data {
+            width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 6px 5px;
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+        }
         /* CART */
         .cart-list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; margin-bottom: 14px; }
         .cart-item {
@@ -3165,14 +3187,21 @@ function crearProductoBtn(key, it) {
     const isEmpty = stockDisponible === 0;
     const isCritical = stockDisponible > 0 && stockDisponible <= 5;
     const btn = document.createElement('button');
-    btn.className = `product-btn ${isEmpty ? 'stock-empty' : ''} ${isCritical ? 'stock-critical' : ''}`;
+    btn.className = `product-btn product-with-img ${isEmpty ? 'stock-empty' : ''} ${isCritical ? 'stock-critical' : ''}`;
     btn.disabled = isEmpty;
     btn.onclick = () => registrarVenta(key);
+    // La imagen se llama igual que la clave del producto (en mayúsculas): img/BCG.jpg
+    const imgCode = String(key || '').toUpperCase();
     btn.innerHTML = `
-        <span class="product-btn-name">${it.nombre}</span>
-        <span class="product-btn-price">$${(Number(it.precio) || 0).toFixed(2)}</span>
-        <span class="product-btn-ganancia">+$${g.toFixed(2)}</span>
-        <span class="product-btn-stock">${isEmpty ? 'Agotado' : `${stockDisponible} disp.`}</span>
+        <span class="product-btn-img-box">
+            <img src="img/${imgCode}.jpg" alt="${it.nombre}" loading="lazy" onerror="this.parentNode.style.display='none';">
+        </span>
+        <span class="product-btn-data">
+            <span class="product-btn-name">${it.nombre}</span>
+            <span class="product-btn-price">$${(Number(it.precio) || 0).toFixed(2)}</span>
+            <span class="product-btn-ganancia owner-only">+$${g.toFixed(2)}</span>
+            <span class="product-btn-stock">${isEmpty ? 'Agotado' : `${stockDisponible} disp.`}</span>
+        </span>
     `;
     return btn;
 }
