@@ -453,7 +453,7 @@
             color: var(--text-muted);
             margin-bottom: 4px;
         }
-        select, input[type="text"], input[type="number"] {
+        select, input[type="text"], input[type="number"], input[type="tel"], input[type="date"], input[type="email"], input[type="password"], input[type="search"], textarea {
             width: 100%;
             padding: 10px 14px;
             border: 1.5px solid var(--border-color);
@@ -827,6 +827,26 @@
         .pos-switch-btn.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
         body.pos-view-neveria #cyb-block { display: none; }
         body.pos-view-cybernet #pos-neveria-block { display: none; }
+        /* ===== AJUSTES MÓVIL: EVITAR DESBORDE HORIZONTAL ===== */
+        html, body { max-width: 100%; overflow-x: hidden; }
+        body { overflow-wrap: break-word; }
+        img, canvas, video, iframe { max-width: 100%; }
+        .container, .app-grid, main, aside, .card, .table-responsive { min-width: 0; max-width: 100%; }
+        select, input, textarea { min-width: 0; }
+        @media (max-width: 640px) {
+            .card { padding: 12px; }
+            .form-row-3 { grid-template-columns: 1fr 1fr; }
+            table { min-width: 0; }
+            th, td { padding: 8px 6px; font-size: 12px; }
+            th { font-size: 10px; }
+            /* Inventario: ocultar columnas secundarias para que quepa sin arrastrar */
+            #section-inventario table th:nth-child(2), #section-inventario table td:nth-child(2),
+            #section-inventario table th:nth-child(3), #section-inventario table td:nth-child(3),
+            #section-inventario table th:nth-child(5), #section-inventario table td:nth-child(5) { display: none; }
+            /* Historial: ocultar Tipo y Ganancia */
+            #section-historial table th:nth-child(2), #section-historial table td:nth-child(2),
+            #section-historial table th:nth-child(5), #section-historial table td:nth-child(5) { display: none; }
+        }
     </style>
     <!-- Firebase SDK (compat) para sincronización tablet + PC -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
