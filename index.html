@@ -857,6 +857,7 @@
             <button class="header-menu-item" id="btn-fichar" role="menuitem" title="Marcar entrada / salida"><span class="hmi-icon">🕒</span>Fichar entrada / salida</button>
             <button class="header-menu-item" id="btn-owner-mode" role="menuitem" title="Entrar como Dueño (PIN)"><span class="hmi-icon">👑</span>Entrar como Dueño</button>
             <button class="header-menu-item" id="btn-pedidos-menu" role="menuitem" title="Pedidos y Recepción"><span class="hmi-icon">🛒</span>Pedidos y Recepción</button>
+            <button class="header-menu-item owner-only" id="btn-costos-menu" role="menuitem" title="Costos Operativos (luz, alquiler, impuestos, salarios)"><span class="hmi-icon">💸</span>Costos operativos</button>
             <button class="header-menu-item owner-only danger" id="btn-lock" role="menuitem" title="Volver a modo empleado"><span class="hmi-icon">🔒</span>Bloquear (modo empleado)</button>
             <div class="header-menu-sep owner-only"></div>
             <button class="header-menu-item owner-only" id="btn-show-negocio" role="menuitem"><span class="hmi-icon">⚙️</span>Datos del negocio</button>
@@ -1107,32 +1108,7 @@
                         <button type="submit" class="btn-form btn-primary-form" id="btn-submit-receta" style="background:var(--accent);">Crear Producto con Receta</button>
                     </form>
                 </div>
-                <!-- COSTOS OPERATIVOS -->
-                <div class="caja-reinicio-row" style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px;">
-                    <p style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:10px;">💸 Costos Operativos</p>
-                    <form id="form-costo-op" class="form-grid" style="gap:8px;">
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label>Concepto:</label>
-                            <input type="text" id="costo-op-concepto" placeholder="Ej: Luz, Alquiler, Transporte" required>
-                        </div>
-                        <div class="form-row-2">
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label>Monto ($):</label>
-                                <input type="number" id="costo-op-monto" min="0" step="0.01" placeholder="0.00" required>
-                            </div>
-                            <div class="form-group" style="margin-bottom:0;">
-                                <label>Fecha:</label>
-                                <input type="text" id="costo-op-fecha" placeholder="AAAA-MM-DD" required>
-                            </div>
-                        </div>
-                        <button type="submit" class="btn-form btn-primary-form" id="btn-add-costo-op" style="background:var(--warning);">Agregar Costo Operativo</button>
-                    </form>
-                    <div id="lista-costos-op" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
-                        <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Total costos operativos:</span>
-                        <span id="costos-op-total" style="font-size:16px; font-weight:800; color:var(--warning-text);">$0.00</span>
-                    </div>
-                </div>
+                <!-- COSTOS OPERATIVOS: se accede desde el menú ☰ (ventana fija, solo Dueño) -->
                 <!-- CAJA GENERAL -->
                 <div class="caja-reinicio-row">
                     <div>
@@ -1363,6 +1339,38 @@
                 <p style="font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:8px;">📋 Pedidos</p>
                 <div id="lista-pedidos" style="display:flex; flex-direction:column; gap:10px; max-height:420px; overflow:auto;"></div>
             </div>
+        </div>
+    </div>
+</div>
+<!-- MODAL COSTOS OPERATIVOS (acceso fijo desde el menú ☰, solo Dueño) -->
+<div class="modal-overlay" id="costos-modal">
+    <div class="modal-card" style="max-width:480px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <h2 style="margin:0;">💸 Costos Operativos</h2>
+            <button type="button" class="btn-mini" onclick="closeCostosModal()" style="background:var(--bg-body);color:var(--text-main);">Cerrar</button>
+        </div>
+        <p class="modal-sub">Registra gastos fijos: Luz, Alquiler, Impuestos, Salarios, etc. Su total se suma al Costo Invertido y se resta de la Ganancia Neta del día.</p>
+        <form id="form-costo-op" class="form-grid" style="gap:8px;">
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Concepto:</label>
+                <input type="text" id="costo-op-concepto" placeholder="Ej: Luz, Alquiler, Transporte" required>
+            </div>
+            <div class="form-row-2">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>Monto ($):</label>
+                    <input type="number" id="costo-op-monto" min="0" step="0.01" placeholder="0.00" required>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>Fecha:</label>
+                    <input type="text" id="costo-op-fecha" placeholder="AAAA-MM-DD" required>
+                </div>
+            </div>
+            <button type="submit" class="btn-form btn-primary-form" id="btn-add-costo-op" style="background:var(--warning);">Agregar Costo Operativo</button>
+        </form>
+        <div id="lista-costos-op" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border-color);">
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Total costos operativos:</span>
+            <span id="costos-op-total" style="font-size:16px; font-weight:800; color:var(--warning-text);">$0.00</span>
         </div>
     </div>
 </div>
@@ -3811,6 +3819,23 @@ if (document.getElementById('pedidos-modal')) {
     document.getElementById('pedidos-modal').addEventListener('click', (e) => { if (e.target.id === 'pedidos-modal') closePedidosModal(); });
 }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePedidosModal(); });
+// ===== MODAL COSTOS OPERATIVOS (acceso fijo desde el menú ☰, solo Dueño) =====
+function openCostosModal() {
+    if (typeof renderCostosOperativos === 'function') renderCostosOperativos();
+    const m = document.getElementById('costos-modal');
+    if (m) m.classList.add('open');
+}
+function closeCostosModal() {
+    const m = document.getElementById('costos-modal');
+    if (m) m.classList.remove('open');
+}
+if (document.getElementById('btn-costos-menu')) {
+    document.getElementById('btn-costos-menu').addEventListener('click', openCostosModal);
+}
+if (document.getElementById('costos-modal')) {
+    document.getElementById('costos-modal').addEventListener('click', (e) => { if (e.target.id === 'costos-modal') closeCostosModal(); });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCostosModal(); });
 // ===== CONMUTADOR NEVERÍA / CYBERNET (móvil/tablet) =====
 let posView = localStorage.getItem('icepos_pos_view') || 'ambos';
 function setPosView(view) {
@@ -4487,6 +4512,8 @@ window.pullFromCloud = pullFromCloud;
 window.disconnectCloud = disconnectCloud;
 window.openPedidosModal = openPedidosModal;
 window.closePedidosModal = closePedidosModal;
+window.openCostosModal = openCostosModal;
+window.closeCostosModal = closeCostosModal;
 // ===================== INIT =====================
 window.addEventListener('DOMContentLoaded', () => {
     loadData();
