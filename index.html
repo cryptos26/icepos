@@ -3189,32 +3189,13 @@ function renderPOS() {
     renderPosCatTiles(Object.keys(catCount).sort(), selectedCat, catCount);
     const catKeys = Object.keys(cats).sort();
     if (catKeys.length === 0) { container.innerHTML = '<div class="empty-state">No se encontraron productos</div>'; return; }
-    if (!selectedCat && Object.keys(collapsedCategories).length === 0 && catKeys.length > 0) {
-        catKeys.forEach((c, i) => { collapsedCategories[c] = i !== 0; });
-    }
+    // Las categorías ya se eligen con las tarjetas de arriba: abajo solo se listan los productos (sin acordeón)
+    const grid = document.createElement('div');
+    grid.className = 'products-grid';
     catKeys.forEach(cat => {
-        // Con una categoría seleccionada desde las tarjetas: solo se listan sus productos (sin encabezado/acordeón)
-        if (selectedCat) {
-            const grid = document.createElement('div');
-            grid.className = 'products-grid';
-            cats[cat].forEach(({ key, it }) => grid.appendChild(crearProductoBtn(key, it)));
-            container.appendChild(grid);
-            return;
-        }
-        const isCollapsed = collapsedCategories[cat] || false;
-        const block = document.createElement('div');
-        block.className = 'category-block';
-        block.innerHTML = `
-            <div class="category-title ${isCollapsed ? 'collapsed' : ''}" onclick="toggleCat('${cat.replace(/'/g, "\\'")}')">
-                <span style="display:flex;align-items:center;gap:6px;">${catEmoji(cat)} ${cat}</span>
-                <span style="font-size:12px;color:var(--text-muted);">${isCollapsed ? '▸' : '▾'}</span>
-            </div>
-            <div class="products-grid ${isCollapsed ? 'collapsed-grid' : ''}"></div>
-        `;
-        const grid = block.querySelector('.products-grid');
         cats[cat].forEach(({ key, it }) => grid.appendChild(crearProductoBtn(key, it)));
-        container.appendChild(block);
     });
+    container.appendChild(grid);
 }
 function renderCart() {
     const cartList = document.getElementById('cart-list');
